@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PolicyLens: Analyze privacy policies with AI">
+    <title>PolicyLens</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-brand">
+                <h1>PolicyLens</h1>
+                <p class="tagline" data-en="Understand your privacy policy" data-ar="افهم سياسة الخصوصية الخاصة بك">افهم سياسة الخصوصية الخاصة بك</p>
+            </div>
+            <button id="langToggle" class="lang-toggle" aria-label="Toggle language">EN</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Input Section -->
+        <section class="input-section">
+            <label for="policyText" class="label" data-en="Paste your policy text:" data-ar="الصق نص سياستك:">الصق نص سياستك:</label>
+            <textarea 
+                id="policyText"
+                class="textarea"
+                placeholder="اللصق هنا..."
+                data-placeholder-ar="اللصق هنا..."
+                data-placeholder-en="Paste here..."
+                aria-label="Policy text input"
+            ></textarea>
+
+            <!-- Token Estimate -->
+            <div class="token-estimate">
+                <span class="estimate-label" data-en="Estimated tokens:" data-ar="الرموز المقدرة:">الرموز المقدرة:</span>
+                <span id="tokenCount" class="estimate-value">0</span>
+                <span id="truncationWarning" class="truncation-warning" style="display: none;">
+                    <span data-en="(Text will be truncated to 30,000 characters)" data-ar="(سيتم قطع النص إلى 30,000 حرف)">سيتم قطع النص إلى 30,000 حرف</span>
+                </span>
+            </div>
+
+            <!-- Large Text Confirmation -->
+            <div id="largeTextConfirm" class="modal hidden" role="dialog" aria-labelledby="largeTextLabel">
+                <div class="modal-content">
+                    <h3 id="largeTextLabel" data-en="Large text detected" data-ar="تم الكشف عن نص كبير">تم الكشف عن نص كبير</h3>
+                    <p data-en="This will cost approximately more tokens. Continue?" data-ar="قد يكلف هذا رموز إضافية. هل تريد المتابعة؟">قد يكلف هذا رموز إضافية. هل تريد المتابعة؟</p>
+                    <div class="modal-buttons">
+                        <button id="confirmLargeText" class="btn btn-primary" data-en="Continue" data-ar="متابعة">متابعة</button>
+                        <button id="cancelLargeText" class="btn btn-secondary" data-en="Cancel" data-ar="إلغاء">إلغاء</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button id="analyzeBtn" class="btn btn-primary" data-en="Analyze" data-ar="تحليل">تحليل</button>
+                <button id="resetBtn" class="btn btn-secondary" data-en="Reset" data-ar="إعادة تعيين">إعادة تعيين</button>
+                <button id="helpBtn" class="btn btn-info" data-en="Help" data-ar="مساعدة">مساعدة</button>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="spinner" class="spinner hidden" aria-label="Loading"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="result" class="result-section hidden" role="region" aria-live="polite" aria-label="Analysis results">
+            <!-- Error Message -->
+            <div id="errorMsg" class="error-message hidden" role="alert"></div>
+
+            <!-- Fallback Warning -->
+            <div id="fallbackWarning" class="fallback-warning hidden" role="alert">
+                <span data-en="Partial result — AI parse fallback. Review original text." data-ar="نتيجة جزئية — تم استخدام بديل تحليل AI. راجع النص الأصلي.">نتيجة جزئية — تم استخدام بديل تحليل AI. راجع النص الأصلي.</span>
+            </div>
+
+            <!-- Risk Level Badge -->
+            <div class="badge-section">
+                <div id="badge" class="badge badge-medium">
+                    <span id="riskLabel">Medium</span>
+                </div>
+                <div class="confidence">
+                    <span class="confidence-label" data-en="Confidence:" data-ar="الثقة:">الثقة:</span>
+                    <span id="confidence" class="confidence-value">0%</span>
+                    <div class="confidence-bar">
+                        <div id="confidenceBarFill" class="confidence-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Cards -->
+            <div class="cards-grid">
+                <div class="card">
+                    <h3 class="card-title" data-en="Purpose" data-ar="الغرض">الغرض</h3>
+                    <p id="purpose" class="card-content">—</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title" data-en="Data Collected" data-ar="البيانات المجمعة">البيانات المجمعة</h3>
+                    <ul id="dataCollected" class="card-list">
+                        <li>—</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title" data-en="Third-Party Sharing" data-ar="مشاركة الطرف الثالث">مشاركة الطرف الثالث</h3>
+                    <p id="thirdParty" class="card-content">—</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title" data-en="Data Retention" data-ar="الاحتفاظ بالبيانات">الاحتفاظ بالبيانات</h3>
+                    <p id="dataRetention" class="card-content">—</p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title" data-en="Your Rights" data-ar="حقوقك">حقوقك</h3>
+                    <ul id="userRights" class="card-list">
+                        <li>—</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title" data-en="Warnings" data-ar="تحذيرات">تحذيرات</h3>
+                    <ul id="warnings" class="card-list">
+                        <li>—</li>
+                    </ul>
+                </div>
+
+                <div class="card card-recommendation">
+                    <h3 class="card-title" data-en="Recommendation" data-ar="التوصية">التوصية</h3>
+                    <p id="recommendation" class="card-content">—</p>
+                </div>
+            </div>
+
+            <!-- Export Controls -->
+            <div class="export-controls">
+                <button id="copyJsonBtn" class="btn btn-secondary" data-en="Copy JSON" data-ar="نسخ JSON">نسخ JSON</button>
+                <button id="downloadJsonBtn" class="btn btn-secondary" data-en="Download JSON" data-ar="تنزيل JSON">تنزيل JSON</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Help Modal -->
+    <dialog id="helpModal" class="help-modal">
+        <div class="modal-content">
+            <button class="modal-close" id="closeHelpBtn" aria-label="Close help">×</button>
+            <h2 data-en="How to Use PolicyLens" data-ar="كيفية استخدام PolicyLens">كيفية استخدام PolicyLens</h2>
+            <ol class="help-steps">
+                <li><strong data-en="Paste a policy:" data-ar="اللصق سياسة:">اللصق سياسة:</strong> <span data-en="Copy and paste any privacy policy, terms of service, or similar legal text." data-ar="انسخ والصق أي سياسة خصوصية أو شروط خدمة أو نص قانوني مشابه.">انسخ والصق أي سياسة خصوصية أو شروط خدمة أو نص قانوني مشابه.</span></li>
+                <li><strong data-en="Click Analyze:" data-ar="انقر فوق التحليل:">انقر فوق التحليل:</strong> <span data-en="Our AI will process your policy in seconds." data-ar="سيقوم الذكاء الاصطناعي الخاص بنا بمعالجة سياستك خلال ثوانٍ.">سيقوم الذكاء الاصطناعي الخاص بنا بمعالجة سياستك خلال ثوانٍ.</span></li>
+                <li><strong data-en="Review Results:" data-ar="راجع النتائج:">راجع النتائج:</strong> <span data-en="See risk level, data practices, and recommendations." data-ar="شاهد مستوى المخاطر وممارسات البيانات والتوصيات.">شاهد مستوى المخاطر وممارسات البيانات والتوصيات.</span></li>
+                <li><strong data-en="Export:" data-ar="تصدير:">تصدير:</strong> <span data-en="Copy or download the analysis as JSON." data-ar="انسخ أو نزّل التحليل بصيغة JSON.">انسخ أو نزّل التحليل بصيغة JSON.</span></li>
+            </ol>
+            <p class="help-privacy" style="margin-top: 1rem; font-size: 0.85rem; opacity: 0.8;">
+                <strong data-en="Privacy:" data-ar="الخصوصية:">الخصوصية:</strong>
+                <span data-en="Your policy text is sent to OpenAI for analysis. Do not paste sensitive data." data-ar="يتم إرسال نص سياستك إلى OpenAI للتحليل. لا تلصق بيانات حساسة.">يتم إرسال نص سياستك إلى OpenAI للتحليل. لا تلصق بيانات حساسة.</span>
+            </p>
+        </div>
+    </dialog>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="script.js"></script>
+</body>
+  </html>
